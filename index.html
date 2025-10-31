@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Restaurant Weekly Calendar</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+  </head>
+  <body class="bg-gray-900 text-white font-sans min-h-screen p-4">
+    <h1 class="text-2xl font-bold text-center mb-6">
+      🍽️ Restaurant Weekly Calendar
+    </h1>
+
+    <div class="flex flex-wrap justify-center gap-3 mb-6">
+      <button
+        id="addBtn"
+        class="bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded"
+      >
+        + Add Reservation
+      </button>
+      <button
+        id="clearBtn"
+        class="bg-red-600 hover:bg-red-700 px-4 py-2 rounded"
+      >
+        Clear All
+      </button>
+    </div>
+
+    <div
+      id="calendar"
+      class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4"
+    ></div>
+
+    <div
+      id="modal"
+      class="hidden fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center"
+    >
+      <div class="bg-gray-800 rounded-lg p-5 w-80">
+        <h2 class="text-lg font-semibold mb-3">Add Reservation</h2>
+        <label class="block mb-2">Name:</label>
+        <input
+          id="name"
+          class="w-full p-2 rounded text-black mb-3"
+          type="text"
+          placeholder="Customer name"
+        />
+        <label class="block mb-2">Type:</label>
+        <select id="type" class="w-full p-2 rounded text-black mb-3">
+          <option value="standard">Standard</option>
+          <option value="vip">VIP</option>
+          <option value="group">Group</option>
+        </select>
+        <label class="block mb-2">Day:</label>
+        <select id="day" class="w-full p-2 rounded text-black mb-3">
+          <option value="Monday">Monday</option>
+          <option value="Tuesday">Tuesday</option>
+          <option value="Wednesday">Wednesday</option>
+          <option value="Thursday">Thursday</option>
+          <option value="Friday">Friday</option>
+        </select>
+        <div class="flex justify-end gap-2 mt-4">
+          <button
+            id="saveBtn"
+            class="bg-green-600 hover:bg-green-700 px-3 py-1 rounded"
+          >
+            Save
+          </button>
+          <button
+            id="closeBtn"
+            class="bg-gray-600 hover:bg-gray-700 px-3 py-1 rounded"
+          >
+            Cancel
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const calendar = document.getElementById("calendar");
+      const days = [
+        "Monday",
+        "Tuesday",
+        "Wednesday",
+        "Thursday",
+        "Friday",
+        "Saturday",
+        "Sunday",
+      ];
+      let reservations = JSON.parse(
+        localStorage.getItem("reservations") || "{}"
+      );
+
+      function renderCalendar() {
+        calendar.innerHTML = "";
+        days.forEach((day) => {
+          const div = document.createElement("div");
+          div.className = "bg-gray-800 rounded-lg p-3";
+          div.innerHTML = `
+          <h3 class="text-lg font-semibold mb-2 ${
+            day === "Saturday" || day === "Sunday" ? "text-gray-500" : ""
+          }">${day}</h3>
+          <div id="${day}" class="space-y-2"></div>
+        `;
+          calendar.appendChild(div);
+
+          if (reservations[day]) {
+            reservations[day].forEach((res, index) => {
+              const resDiv = document.createElement("div");
+              let color = "bg-green-700";
+              if (res.type === "vip") color = "bg-red-700";
+              if (res.type === "group") color = "bg-blue-700";
+
+              resDiv.className = `${color} p-2 rounded flex justify-between items-center`;
+              resDiv.innerHTML = `
+              <span>${res.name} (${res.type})</span>
+              <button onclick="deleteReservation('${day}', ${index})" class="text-white text-sm bg-gray-900 px-2 py-1 rounded">❌</button>
+            `;
+              div.querySelector(`#${day}`).appendChild(resDiv);
+            });
+          }
+        });
+      }
+
+      function deleteReservation(day, index) {
+        reservations[day].splice(index, 1);
+        localStorage.setItem("reservations", JSON.stringify(reservations));
+        renderCalendar();
+      }
+
+      const modal = document.getElementById("modal");
+      const addBtn = document.getElementById("addBtn");
+      const closeBtn = document.getElementById("closeBtn");
+      const saveBtn = document.getElementById("saveBtn");
+
+      addBtn.onclick = () => modal.classList.remove("hidden");
+      closeBtn.onclick = () => modal.classList.add("hidden");
+
+      saveBtn.onclick = () => {
+        const name = document.getElementById("name").value.trim();
+        const type = document.getElementById("type").value;
+        const day = document.getElementById("day").value;
+        if (!name) return alert("Please enter a name!");
+        if (!reservations[day]) reservations[day] = [];
+        reservations[day].push({ name, type });
+        localStorage.setItem("reservations", JSON.stringify(reservations));
+        renderCalendar();
+        modal.classList.add("hidden");
+        document.getElementById("name").value = "";
+      };
+
+      document.getElementById("clearBtn").onclick = () => {
+        if (confirm("Clear all reservations?")) {
+          reservations = {};
+          localStorage.removeItem("reservations");
+          renderCalendar();
+        }
+      };
+
+      renderCalendar();
+    </script>
+  </body>
+</html>
